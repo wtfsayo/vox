@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vox-local-asr"
+dynamic = ["version"]
+description = "Local speech transcription for Apple Silicon"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.12"
+dependencies = [
+  "mlx-audio==0.6.13",
+  "mlx-whisper==0.4.3",
+  "mlx==0.33.0",
+  "parakeet-mlx==0.8.2",
+  "onnxruntime",
+  "numpy",
+]
+
+[project.scripts]
+vox = "vox.cli:main"
+
+[tool.setuptools]
+packages = ["vox"]
+include-package-data = true
+
+[tool.setuptools.dynamic]
+version = {attr = "vox.__version__"}
+
+[tool.setuptools.package-data]
+vox = ["*.json", "lib/*"]

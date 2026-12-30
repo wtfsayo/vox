@@ -1,0 +1,6 @@
+name = "routing"
+defaultTargets = ["routingPolicy"]
+
+[[lean_exe]]
+name = "routingPolicy"
+root = "Main"

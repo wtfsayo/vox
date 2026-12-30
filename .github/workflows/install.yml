@@ -1,0 +1,51 @@
+name: Clean Apple Silicon install
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Build and install without a Rust toolchain on PATH
+        run: |
+          test "$(uname -m)" = arm64
+          brew list --versions ffmpeg || brew install ffmpeg
+          python -m pip wheel --no-deps --wheel-dir dist .
+          python -m venv "$RUNNER_TEMP/runtime"
+          ffmpeg_bin="$(brew --prefix ffmpeg)/bin"
+          export PATH="$RUNNER_TEMP/runtime/bin:$ffmpeg_bin:/usr/bin:/bin:/usr/sbin"
+          python -m pip install --only-binary=:all: --require-hashes -r requirements.txt
+          python -m pip install --no-deps dist/*-macosx_15_0_arm64.whl
+          python -m pip check
+          echo "$RUNNER_TEMP/runtime/bin" >> "$GITHUB_PATH"
+      - name: Run installed-package tests outside the source tree
+        run: |
+          cd "$RUNNER_TEMP"
+          python -m unittest discover -s "$GITHUB_WORKSPACE/tests" -v
+      - name: Download one pack and transcribe offline
+        run: |
+          cd "$RUNNER_TEMP"
+          export VOX_HOME="$RUNNER_TEMP/empty-cache"
+          ffmpeg_bin="$(brew --prefix ffmpeg)/bin"
+          export PATH="$RUNNER_TEMP/runtime/bin:$ffmpeg_bin:/usr/bin:/bin:/usr/sbin"
+          vox record --dry-run --mode quality --json | python -c 'import json,sys; plan=json.load(sys.stdin); assert plan["source"]=="both" and plan["engine"]=="parakeet"'
+          vox fetch -l en --mode fast --dry-run --json | python -c 'import json,sys; assert not json.load(sys.stdin)["model"]["cached"]'
+          test ! -e "$VOX_HOME"
+          vox fetch -l en --mode fast
+          test ! -e "$VOX_HOME/lib"
+          python "$GITHUB_WORKSPACE/benchmarks/bench.py" -m tinyasr -n 1
+          python -c 'import sqlite3; assert sqlite3.connect("benchmarks.sqlite3").execute("select mean_cer from summaries").fetchone()[0] < 0.5'

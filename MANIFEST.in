@@ -1,0 +1,9 @@
+include requirements.txt
+include tools/build_native.py
+include tools/build_capture.py tools/Capture.swift tools/CaptureInfo.plist
+include tools/release.py
+include benchmarks/bench.py
+recursive-include proofs/cache *.lean *.toml lean-toolchain lake-manifest.json link.py
+prune proofs/cache/.lake
+recursive-include proofs/routing *.lean *.toml lean-toolchain lake-manifest.json link.py
+prune proofs/routing/.lake

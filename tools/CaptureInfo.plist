@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key>
+    <string>local.vox.capture</string>
+    <key>CFBundleName</key>
+    <string>Vox</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Vox records your microphone for local transcription.</string>
+    <key>NSAudioCaptureUsageDescription</key>
+    <string>Vox records system audio for local transcription.</string>
+</dict>
+</plist>
