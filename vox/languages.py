@@ -1,5 +1,7 @@
 from dataclasses import dataclass, replace
 
+from .runtime import MLX
+
 
 @dataclass(frozen=True)
 class Route:
@@ -15,11 +17,9 @@ ENGINES = (
     "parakeet",
     "tinyasr",
     "whisper",
-    "whisper-tiny",
     "whisper-cpu",
-    "qwen",
     "omni",
-)
+) + (("whisper-tiny", "qwen") if MLX else ())
 
 MODES = {"fast": "tinyasr", "quality": "parakeet"}
 # https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v3
@@ -494,6 +494,13 @@ def _route(entry: dict, engine: str) -> Route | None:
             note = "Uses the model’s broad language label, not a region-specific model."
     elif engine == "whisper":
         token = _whisper_tokens.get(code)
+        if not MLX and code == "yue":
+            return None
+        if not MLX and iso3 in _REGIONAL_CHINESE:
+            token = "zh"
+            note = (
+                "Whisper base uses a broad Chinese label, not a dialect-specific model."
+            )
         if code in ("prs", "swc"):
             token = {"prs": "fa", "swc": "sw"}[code]
             note = "Uses a broad related language label; this regional variety is not separately conditioned."
@@ -576,6 +583,8 @@ def _default_route(entry: dict) -> Route:
     if code in _PREFER_OMNI:
         return _route(entry, "omni")
     for engine in ("tinyasr", "whisper", "qwen", "omni"):
+        if engine not in ENGINES:
+            continue
         route = _route(entry, engine)
         if route is not None:
             return route

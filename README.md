@@ -1,6 +1,10 @@
 # Vox
 
-Record a meeting or transcribe a file on an Apple Silicon Mac. Vox runs locally and downloads only the models you use. It has routes for 127 languages and regional varieties, including the [70 most spoken languages by total speakers](https://www.ethnologue.com/insights/ethnologue200/). No API key or audio upload.
+Record a meeting or transcribe a file on macOS or Linux. Vox runs locally and downloads only the models you use. It has routes for 127 languages and regional varieties, including the [70 most spoken languages by total speakers](https://www.ethnologue.com/insights/ethnologue200/). No API key or audio upload.
+
+## Install
+
+On **macOS 15 or newer**, use [Homebrew](https://brew.sh/) on Apple Silicon or Intel:
 
 ```sh
 brew install wtfsayo/tap/vox
@@ -9,11 +13,29 @@ vox                               # record a meeting, then press Enter
 vox interview.m4a -l es           # writes interview.txt
 ```
 
-Requires **macOS 15 or newer** and native arm64 [Homebrew](https://brew.sh/). Homebrew installs FFmpeg, Python 3.12 and the Python dependencies in an isolated environment. The release includes a precompiled TinyASR library. You don't need Rust. To update, run `brew update` then `brew upgrade wtfsayo/tap/vox`.
+Homebrew installs FFmpeg, Python 3.12 and an isolated environment. To update, run `brew update` then `brew upgrade wtfsayo/tap/vox`.
+
+On **Linux AMD64 or ARM64** (glibc 2.34 or newer), download the `linux-amd64` or `linux-arm64` archive and `SHA256SUMS` from the [release page](https://github.com/wtfsayo/vox/releases/latest). Run these commands in the download directory on Ubuntu 24.04:
+
+```sh
+sudo apt install python3.12-venv ffmpeg pulseaudio-utils
+archive="vox-0.4.0-linux-$(dpkg --print-architecture).tar.gz"
+grep "  $archive\$" SHA256SUMS | sha256sum -c -
+tar -xzf "$archive"
+cd "${archive%.tar.gz}"
+python3.12 -m venv ~/.local/share/vox/venv
+source ~/.local/share/vox/venv/bin/activate
+python -m pip install --only-binary=:all: --require-hashes -r requirements.txt
+python -m pip install --no-deps ./*.whl
+vox doctor
+vox interview.m4a --mode fast
+```
+
+Activate the environment again in new shells, or add `~/.local/share/vox/venv/bin` to `PATH`. The archives include TinyASR for the selected CPU. No Rust compiler or GPU is required on Linux or Intel Macs.
 
 ## Record a meeting
 
-In an interactive terminal, `vox` starts `vox record`. Get consent first. Vox records your Mac's default microphone and system audio together. System audio includes other apps and notifications. Use headphones to keep speaker audio out of the microphone.
+In an interactive terminal, `vox` starts `vox record`. Get consent first. Vox records the default microphone and system audio together. System audio includes other apps and notifications. Use headphones to keep speaker audio out of the microphone.
 
 ```sh
 vox record --source mic -l ja --mode fast
@@ -21,7 +43,9 @@ vox record --source system -l auto
 vox record --source both -l fr --mode quality --duration 60 --json
 ```
 
-Select your microphone in **System Settings > Sound > Input** before starting. `--source mic` needs only microphone access. `--source system` uses an [audio-only Core Audio tap](https://developer.apple.com/documentation/coreaudio/capturing-system-audio-with-core-audio-taps) for sound playing on the Mac. It doesn't need microphone or screen access. The default needs both audio permissions.
+**Linux:** Recording needs a running PulseAudio or PipeWire-Pulse session, `pactl` and `parec`. Choose the default microphone and playback device before recording. Vox reads the default output's monitor without changing your audio settings. Run `pactl info` to inspect the defaults. File transcription works without an audio server.
+
+**macOS:** Select your microphone in **System Settings > Sound > Input** before starting. `--source mic` needs only microphone access. `--source system` uses an [audio-only Core Audio tap](https://developer.apple.com/documentation/coreaudio/capturing-system-audio-with-core-audio-taps) for sound playing on the Mac. It doesn't need microphone or screen access. The default needs both audio permissions.
 
 If macOS asks, allow **Microphone** and **System Audio Recording Only** for the app running Vox. Leave screen capture off. Apple [groups the audio-only control with screen recording](https://support.apple.com/guide/mac-help/control-access-screen-system-audio-recording-mchld6aa7d23/mac) in Privacy & Security. Run `vox doctor` to check the microphone. macOS checks playback access when the tap starts.
 
@@ -47,19 +71,21 @@ Use `-l` with a language name, short code or ISO 639-3 code. The default is Engl
 - `--mode quality` prefers [Parakeet v3](https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v3) for its 25 languages. It detects speech automatically and can't force the requested language. The mode doesn't guarantee a more accurate transcript.
 - When the preferred model doesn't cover a language, Vox keeps its usual route. For example, Japanese uses TinyASR and Swahili uses Omnilingual in either mode. Check `engine` and `note` in JSON. To require a particular engine, use `-m` instead of `--mode`.
 
-These downloads are separate from the Homebrew install:
+First-use downloads depend on the platform. Linux and Intel Macs run quantized Parakeet and Whisper models through sherpa-onnx. Apple Silicon uses MLX. The two backends cache separate weights.
 
-| Language or override | Engine | First download |
-| --- | --- | ---: |
-| English | Parakeet v3, MLX | 2.51 GB |
-| English with `--mode fast` | TinyASR, arm64 CPU | 36 MB |
-| `-l auto` | Whisper large-v3 Turbo, MLX | 1.61 GB |
-| `-m whisper-tiny` | Whisper tiny.en, MLX | 74 MB |
-| `-m whisper-cpu` | Whisper tiny.en, whisper.cpp | 78 MB |
-| `-m qwen` | Qwen3-ASR 0.6B, MLX | 713 MB |
-| `-m omni` | Omnilingual ASR, ONNX CPU | 328 MB |
+| Language or override | Apple Silicon | Linux and Intel Macs |
+| --- | --- | --- |
+| English | Parakeet v3, 2.51 GB | Parakeet v3 int8, 672 MB |
+| English with `--mode fast` | TinyASR, 36 MB | TinyASR, 36 MB |
+| `-l auto` | Whisper large-v3 Turbo, 1.61 GB | Whisper base, 161 MB |
+| `-m omni` | Omnilingual ASR, 328 MB | Omnilingual ASR, 328 MB |
+| `-m whisper-cpu` | whisper.cpp tiny.en, 78 MB | whisper.cpp tiny.en, 78 MB |
+| `-m whisper-tiny` | Whisper tiny.en, 74 MB | Unavailable |
+| `-m qwen` | Qwen3-ASR 0.6B, 713 MB | Unavailable |
 
-`whisper-cpu` is optional and needs `brew install whisper.cpp`. The ranking follows Ethnologue's 2026 list and counts first- and second-language speakers. A speech sample produced text for each of the 70 default routes. Only 48 had reference transcripts for scoring. Some regional varieties share a broader language model. Hakka recognition was poor on the sample. Check names, numbers and language switches against the audio.
+Only `-m whisper-cpu` needs a separate `whisper-cli` executable from whisper.cpp. Some regional varieties use broader language labels. For example, CPU routes for Wu Chinese use Whisper's Chinese label instead of Qwen's.
+
+The ranking follows Ethnologue's 2026 list and counts first- and second-language speakers. On Apple Silicon, a speech sample produced text for each of the 70 default routes. Only 48 had reference transcripts for scoring. Hakka recognition was poor on the sample. Check names, numbers and language switches against the audio.
 
 ## Prepare for offline use
 
@@ -95,12 +121,12 @@ vox transcribe interview.m4a --json -o edited.txt
 
 - A file input normally creates a new `.txt` and prints the path. Vox refuses to overwrite an existing file. `-o -` prints the text. Piped input uses a temporary file and prints the text by default.
 - `--json` writes one result to stdout and creates no transcript file unless you pass `-o PATH`. A failure leaves stdout empty and writes one error to stderr with `reason`, `message`, `next` and `data`. Use `next[].argv` without invoking a shell. Human progress goes to stderr and is suppressed in JSON mode.
-- `vox doctor --json` checks the runtime, Metal, native library, decoder and storage without fetching a model. Required failures return the checks in `data.checks` on stderr. A missing optional `whisper-cli` doesn't fail the installation.
+- `vox doctor --json` checks the runtime, native library, decoder, storage and (on Apple Silicon) Metal without fetching a model. Required failures return the checks in `data.checks` on stderr. A missing optional `whisper-cli` doesn't fail the installation.
 - Exit codes: `0` success, `1` operation or required check failed, `2` invalid input, `130` interrupted, `143` terminated.
 
 ## Reproduce a benchmark
 
-Download the [release archive](https://github.com/wtfsayo/vox/releases/latest), unpack it, and run these commands from its directory. Use `python3.12` from the Homebrew install. The default example synthesizes one English sentence with the macOS Samantha voice.
+Download the [release archive](https://github.com/wtfsayo/vox/releases/latest), unpack it, and run these commands from its directory. The default example synthesizes one English sentence with the macOS Samantha voice or FFmpeg's `flite` filter on Linux. If FFmpeg lacks that filter, pass a recording instead.
 
 ```sh
 vox fetch -m tinyasr
@@ -123,13 +149,16 @@ From the repository root or unpacked source directory, with FFmpeg and Python 3.
 
 ```sh
 python3.12 -m venv .venv
-.venv/bin/python -m pip install --only-binary=:all: --require-hashes -r requirements.txt
+.venv/bin/python -m pip install --upgrade pip==26.3.1
+lock=requirements-cpu.txt
+if [ "$(uname -sm)" = "Darwin arm64" ]; then lock=requirements.txt; fi
+.venv/bin/python -m pip install --only-binary=:all: --require-hashes -r "$lock"
 .venv/bin/python -m pip install --no-deps .
 .venv/bin/vox doctor
 .venv/bin/python -m unittest discover -s tests
 ```
 
-The source archive includes both native binaries. To rebuild the recorder with Xcode Command Line Tools, run `python3.12 -m tools.build_capture`. Only maintainers rebuilding TinyASR need a Rust compiler supporting the 2024 edition. Run `python3.12 -m tools.build_native` before building the wheel. The build fetches pinned upstream sources, checks their Git blob IDs and targets macOS 15 arm64.
+The source archive includes all four native targets. Each wheel packages only its own binaries. To rebuild the macOS recorder with Xcode Command Line Tools, run `python3.12 -m tools.build_capture`. To rebuild TinyASR for the current platform, run `python3.12 -m tools.build_native` with a Rust compiler supporting the 2024 edition. The build fetches pinned upstream sources and checks their Git blob IDs.
 
 ## License
 

@@ -68,6 +68,8 @@ def cli_json(command):
 
 
 def chip_name():
+    if platform.system() == "Linux":
+        return platform.machine()
     result = invoke(["sysctl", "-n", "machdep.cpu.brand_string"])
     return result.stdout.strip() if result.returncode == 0 else platform.machine()
 
@@ -84,7 +86,7 @@ def positive_integer(value):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Benchmark installed Vox offline, including process startup. With no audio, macOS say generates a fixed English example.",
+        description="Benchmark installed Vox offline, including process startup. Without audio, use macOS say or FFmpeg's flite filter on Linux.",
         epilog="Fetch models before running, for example: vox fetch -l en -m parakeet. Results are appended to SQLite.",
     )
     parser.add_argument(
@@ -134,10 +136,26 @@ def main():
 
     with tempfile.TemporaryDirectory(prefix="vox-bench-") as temp:
         if args.audio is None:
-            audio = Path(temp) / "example.aiff"
-            generated = invoke(
-                ["say", "-v", "Samantha", "-r", "175", "-o", str(audio), PHRASE]
-            )
+            if platform.system() == "Linux":
+                audio = Path(temp) / "example.wav"
+                generated = invoke(
+                    [
+                        "ffmpeg",
+                        "-nostdin",
+                        "-v",
+                        "error",
+                        "-f",
+                        "lavfi",
+                        "-i",
+                        f"flite=text={PHRASE}:voice=slt",
+                        str(audio),
+                    ]
+                )
+            else:
+                audio = Path(temp) / "example.aiff"
+                generated = invoke(
+                    ["say", "-v", "Samantha", "-r", "175", "-o", str(audio), PHRASE]
+                )
             if generated.returncode:
                 raise RuntimeError(
                     generated.stderr.strip() or "could not generate example speech"

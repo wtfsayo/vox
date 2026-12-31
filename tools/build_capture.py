@@ -1,4 +1,4 @@
-"""Build the bundled Apple Silicon meeting recorder with the macOS SDK."""
+"""Build the meeting recorder with the macOS SDK."""
 
 import os
 import platform
@@ -6,12 +6,14 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from vox import runtime
+
 
 def build():
-    if platform.system() != "Darwin" or platform.machine() != "arm64":
-        raise SystemExit("Build on an Apple Silicon Mac.")
+    if platform.system() != "Darwin":
+        raise SystemExit("Build the Core Audio recorder on macOS.")
     root = Path(__file__).resolve().parents[1]
-    libdir = root / "vox" / "lib"
+    libdir = runtime.LIB
     libdir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".capture-", dir=libdir) as directory:
         output = Path(directory) / "vox-capture"
@@ -19,7 +21,7 @@ def build():
             "xcrun",
             "swiftc",
             "-target",
-            "arm64-apple-macosx15.0",
+            f"{runtime.ARCH}-apple-macosx15.0",
             "-Osize",
             "-file-prefix-map",
             f"{root}=/build",

@@ -1,4 +1,6 @@
-include requirements.txt
+include requirements.txt requirements-cpu.txt
+recursive-include vox *.json
+recursive-include vox/lib *.so *.dylib vox-capture TinyASR-LICENSE
 include tools/build_native.py
 include tools/build_capture.py tools/Capture.swift tools/CaptureInfo.plist
 include tools/release.py

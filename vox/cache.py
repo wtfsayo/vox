@@ -12,6 +12,8 @@ import zlib
 from pathlib import Path
 from types import SimpleNamespace
 
+from .runtime import MLX
+
 
 class MissingModelError(RuntimeError):
     pass
@@ -20,6 +22,14 @@ class MissingModelError(RuntimeError):
 _MANIFEST = json.loads(
     Path(__file__).with_name("manifest.json").read_text(encoding="utf-8")
 )
+if not MLX:
+    models = _MANIFEST["models"]
+    models.update(
+        json.loads(
+            Path(__file__).with_name("cpu_models.json").read_text(encoding="utf-8")
+        )
+    )
+    del models["qwen"], models["whisper-tiny"]
 
 
 def home():

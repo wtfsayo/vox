@@ -1,6 +1,6 @@
 Vox's MIT license applies to its own code, not to third-party software or model weights.
 
-The bundled libtinyasr.dylib is built from the unmodified TinyASR Rust sources at
+The bundled TinyASR libraries use the unmodified TinyASR Rust sources at
 https://github.com/dkaraush/tinyasr/tree/c2e03f26442ab2e4b9e14c3919a85eede2f86d84
 with the std and c-api features. TinyASR is licensed under Apache-2.0. Its full
 license is included in vox/lib/TinyASR-LICENSE. The build uses the Rust standard
@@ -8,12 +8,14 @@ library (https://github.com/rust-lang/rust, MIT OR Apache-2.0).
 
 Vox downloads model files separately on request or on first use. Consult the
 upstream model cards for license terms and attribution before redistribution.
-The exact revisions and individual file digests are in vox/manifest.json.
+Revisions and file digests are in vox/manifest.json and vox/cpu_models.json.
 
 TinyASR and TinyPar: https://huggingface.co/TelegramMessenger/TinyASR
 Silero VAD: https://github.com/snakers4/silero-vad
 Parakeet: https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v3
+          https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8
 Whisper: https://huggingface.co/mlx-community/whisper-large-v3-turbo
+         https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base
          https://huggingface.co/mlx-community/whisper-tiny.en-mlx
          https://huggingface.co/ggerganov/whisper.cpp
 Qwen3-ASR: https://huggingface.co/mlx-community/Qwen3-ASR-0.6B-4bit

@@ -10,12 +10,17 @@ from datetime import datetime
 from pathlib import Path
 
 from .cache import home
+from .runtime import LIB, LINUX
 
-HELPER = Path(__file__).with_name("lib") / "vox-capture"
+HELPER = LIB / "vox-capture"
 SOURCES = ("both", "mic", "system")
 
 
 def permissions():
+    if LINUX:
+        from . import linux_audio
+
+        return linux_audio.permissions()
     try:
         status = subprocess.run(
             [HELPER, "--check"], capture_output=True, check=True, timeout=5
@@ -23,6 +28,15 @@ def permissions():
         return json.loads(status.stdout)
     except (OSError, subprocess.SubprocessError, ValueError):
         return None
+
+
+def _announce(source):
+    label = {
+        "both": "microphone + system audio",
+        "mic": "microphone",
+        "system": "system audio",
+    }[source]
+    print(f"Recording {label}. Press Enter to stop.", file=sys.stderr, flush=True)
 
 
 def _capture(directory, source, duration, interactive):
@@ -45,16 +59,7 @@ def _capture(directory, source, duration, interactive):
             ready = child.stdout.readline() == b"READY\n"
             if ready:
                 if interactive:
-                    label = {
-                        "both": "microphone + system audio",
-                        "mic": "microphone",
-                        "system": "system audio",
-                    }[source]
-                    print(
-                        f"Recording {label}. Press Enter to stop.",
-                        file=sys.stderr,
-                        flush=True,
-                    )
+                    _announce(source)
                 readers = [child.stdout]
                 if interactive:
                     readers.append(sys.stdin)
@@ -76,16 +81,20 @@ def _capture(directory, source, duration, interactive):
             )
 
 
-def _mix(directory, source):
+def _mix(directory, source, offsets=None, warning=None):
     command = ["ffmpeg", "-nostdin", "-v", "error", "-n"]
     inputs = ("mic", "system") if source == "both" else (source,)
+    raw = offsets is not None
+    extension = "s16le" if raw else "caf"
     for name in inputs:
-        command.extend(["-i", f"{name}.caf"])
-    warning = None
+        if raw:
+            command.extend(["-f", "s16le", "-ar", "16000", "-ac", "1"])
+        command.extend(["-i", f"{name}.{extension}"])
     if source == "both":
-        offsets = json.loads((directory / "offsets.json").read_text())
-        if offsets.get("systemSilent"):
-            warning = "No system audio received. Check audio-only access if you expected playback."
+        if not raw:
+            offsets = json.loads((directory / "offsets.json").read_text())
+            if offsets.get("systemSilent"):
+                warning = "No system audio received. Check audio-only access if you expected playback."
         filters = []
         for i, name in enumerate(inputs):
             samples = round(offsets[name] * 16000)
@@ -108,7 +117,7 @@ def _mix(directory, source):
     recording = directory / "meeting.wav"
     os.replace(directory / "mix.wav", recording)
     for name in inputs:
-        (directory / f"{name}.caf").unlink()
+        (directory / f"{name}.{extension}").unlink()
     (directory / "offsets.json").unlink(missing_ok=True)
     return recording, warning
 
@@ -120,6 +129,13 @@ def record(source, duration, interactive):
         tempfile.mkdtemp(prefix=datetime.now().strftime("%Y%m%d-%H%M%S-"), dir=root)
     )
     try:
+        if LINUX:
+            from . import linux_audio
+
+            offsets, warning = linux_audio.capture(
+                directory, source, duration, _announce if interactive else None
+            )
+            return _mix(directory, source, offsets, warning)
         _capture(directory, source, duration, interactive)
         return _mix(directory, source)
     except (RuntimeError, OSError, ValueError) as exc:

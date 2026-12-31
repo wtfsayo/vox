@@ -28,6 +28,8 @@ class DoctorTests(unittest.TestCase):
         if commands is None:
             commands = {"ffmpeg", "ffprobe", "whisper-cli"}
         with (
+            mock.patch.object(doctor.runtime, "LINUX", False),
+            mock.patch.object(doctor.runtime, "MLX", machine == "arm64"),
             mock.patch.object(doctor.platform, "system", return_value="Darwin"),
             mock.patch.object(
                 doctor.platform, "mac_ver", return_value=(version, ("", "", ""), "")
@@ -79,7 +81,7 @@ class DoctorTests(unittest.TestCase):
             commands={"ffmpeg"},
             storage=(False, 0),
             version="14.7",
-            machine="x86_64",
+            machine="i386",
         )
         checks = {item["name"]: item for item in result["checks"]}
         self.assertFalse(result["ok"])
@@ -87,7 +89,6 @@ class DoctorTests(unittest.TestCase):
             "macOS",
             "architecture",
             "onnxruntime",
-            "MLX Metal",
             "ffprobe",
             "TinyASR",
             "VOX_HOME",
@@ -98,6 +99,16 @@ class DoctorTests(unittest.TestCase):
                 self.assertTrue(checks[name]["fix"])
         self.assertEqual(checks["ffmpeg"]["status"], "ok")
         self.assertEqual(checks["whisper-cli"]["status"], "optional")
+
+    def test_metal_is_required_only_for_apple_silicon(self):
+        for machine, expected in [("arm64", False), ("x86_64", True)]:
+            with self.subTest(machine=machine):
+                result = self.diagnose_with(machine=machine, metal=False)
+                self.assertEqual(result["ok"], expected)
+                failures = [
+                    c["name"] for c in result["checks"] if c["status"] == "error"
+                ]
+                self.assertEqual(failures, [] if expected else ["MLX Metal"])
 
     def test_unavailable_mic_does_not_block_files_or_system_audio(self):
         for mic, has_input, detail in (
@@ -161,13 +172,17 @@ class DoctorTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             package = Path(directory)
             with (
-                mock.patch.object(doctor, "__file__", str(package / "doctor.py")),
+                mock.patch.object(
+                    doctor.runtime,
+                    "NATIVE",
+                    package / "lib" / doctor.runtime.NATIVE.name,
+                ),
                 mock.patch.object(doctor, "_child", return_value=True) as child,
             ):
                 self.assertFalse(doctor._native())
                 child.assert_not_called()
                 (package / "lib").mkdir()
-                library = package / "lib" / "libtinyasr.dylib"
+                library = doctor.runtime.NATIVE
                 library.touch()
                 self.assertTrue(doctor._native())
                 self.assertEqual(

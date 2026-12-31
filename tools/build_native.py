@@ -1,24 +1,21 @@
-"""Rebuild the bundled Apple Silicon library from pinned upstream sources."""
+"""Rebuild the TinyASR library from pinned upstream sources."""
 
 import os
-import platform
 import subprocess
 import tempfile
 from pathlib import Path
 
-from vox import cache
+from vox import cache, runtime
 
 
 def build():
-    if platform.system() != "Darwin" or platform.machine() != "arm64":
-        raise SystemExit("Build on an Apple Silicon Mac.")
-    libdir = Path(cache.__file__).with_name("lib")
+    libdir = runtime.LIB
     libdir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".tinyasr-", dir=libdir) as directory:
         work = Path(directory)
         for source in cache._MANIFEST["native"]:
             cache._download(source, work / source["name"])
-        output = work / "libtinyasr.dylib"
+        output = work / runtime.NATIVE.name
         command = [
             "rustc",
             "--edition=2024",
@@ -30,6 +27,9 @@ def build():
             'feature="std"',
             "--cfg",
             'feature="c-api"',
+            "--target",
+            ("aarch64" if runtime.ARCH in ("arm64", "aarch64") else "x86_64")
+            + ("-unknown-linux-gnu" if runtime.LINUX else "-apple-darwin"),
             "-C",
             "opt-level=3",
             "-C",
@@ -40,6 +40,8 @@ def build():
             "panic=abort",
             "-C",
             "strip=symbols",
+            "--remap-path-prefix",
+            f"{work.resolve()}=/build",
             "--remap-path-prefix",
             f"{Path.home()}=/build",
             "src/lib.rs",
@@ -52,8 +54,11 @@ def build():
             check=True,
             env={**os.environ, "MACOSX_DEPLOYMENT_TARGET": "15.0"},
         )
-        subprocess.run(["codesign", "--force", "--sign", "-", output], check=True)
-        os.replace(work / "LICENSE", libdir / "TinyASR-LICENSE")
+        if not runtime.LINUX:
+            subprocess.run(["codesign", "--force", "--sign", "-", output], check=True)
+        os.replace(
+            work / "LICENSE", Path(cache.__file__).with_name("lib") / "TinyASR-LICENSE"
+        )
         os.replace(output, libdir / output.name)
 
 

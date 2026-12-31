@@ -5,17 +5,19 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "vox-local-asr"
 dynamic = ["version"]
-description = "Local speech transcription for Apple Silicon"
+description = "Local speech transcription and meeting recording on macOS and Linux"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.12"
 dependencies = [
-  "mlx-audio==0.6.13",
-  "mlx-whisper==0.4.3",
-  "mlx==0.33.0",
-  "parakeet-mlx==0.8.2",
-  "onnxruntime",
+  "mlx-audio==0.6.13; sys_platform == 'darwin' and platform_machine == 'arm64'",
+  "mlx-whisper==0.4.3; sys_platform == 'darwin' and platform_machine == 'arm64'",
+  "mlx==0.33.0; sys_platform == 'darwin' and platform_machine == 'arm64'",
+  "parakeet-mlx==0.8.2; sys_platform == 'darwin' and platform_machine == 'arm64'",
+  "sherpa-onnx==2.0.4; sys_platform == 'linux' or platform_machine == 'x86_64'",
+  "onnxruntime==1.23.2; sys_platform == 'darwin' and platform_machine == 'x86_64'",
+  "onnxruntime; sys_platform == 'linux' or platform_machine == 'arm64'",
   "numpy",
 ]
 
@@ -24,10 +26,7 @@ vox = "vox.cli:main"
 
 [tool.setuptools]
 packages = ["vox"]
-include-package-data = true
+include-package-data = false
 
 [tool.setuptools.dynamic]
 version = {attr = "vox.__version__"}
-
-[tool.setuptools.package-data]
-vox = ["*.json", "lib/*"]

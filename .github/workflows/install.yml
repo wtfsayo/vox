@@ -1,4 +1,4 @@
-name: Clean Apple Silicon install
+name: Clean install
 on:
   push:
     branches: [main]
@@ -8,7 +8,23 @@ permissions:
   contents: read
 jobs:
   install:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+            lock: requirements.txt
+          - runner: macos-15-intel
+            arch: x86_64
+            lock: requirements-cpu.txt
+          - runner: ubuntu-24.04
+            arch: x86_64
+            lock: requirements-cpu.txt
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+            lock: requirements-cpu.txt
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
@@ -20,28 +36,30 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
-      - name: Build and install without a Rust toolchain on PATH
+      - name: Install audio tools
         run: |
-          test "$(uname -m)" = arm64
-          brew list --versions ffmpeg || brew install ffmpeg
-          python -m pip wheel --no-deps --wheel-dir dist .
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          if [[ $RUNNER_OS == Linux ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg pulseaudio-utils
+          else
+            brew list --versions ffmpeg || brew install ffmpeg
+          fi
+      - name: Build and install the native wheel
+        run: |
           python -m venv "$RUNNER_TEMP/runtime"
-          ffmpeg_bin="$(brew --prefix ffmpeg)/bin"
-          export PATH="$RUNNER_TEMP/runtime/bin:$ffmpeg_bin:/usr/bin:/bin:/usr/sbin"
-          python -m pip install --only-binary=:all: --require-hashes -r requirements.txt
-          python -m pip install --no-deps dist/*-macosx_15_0_arm64.whl
+          source "$RUNNER_TEMP/runtime/bin/activate"
+          python -m pip install --upgrade pip==26.3.1
+          python -m pip wheel --no-deps --wheel-dir dist .
+          python -m pip install --only-binary=:all: --require-hashes -r "${{ matrix.lock }}"
+          python -m pip install --no-deps dist/*.whl
           python -m pip check
           echo "$RUNNER_TEMP/runtime/bin" >> "$GITHUB_PATH"
-      - name: Run installed-package tests outside the source tree
+      - name: Exercise the installed package outside the source tree
         run: |
           cd "$RUNNER_TEMP"
           python -m unittest discover -s "$GITHUB_WORKSPACE/tests" -v
-      - name: Download one pack and transcribe offline
-        run: |
-          cd "$RUNNER_TEMP"
           export VOX_HOME="$RUNNER_TEMP/empty-cache"
-          ffmpeg_bin="$(brew --prefix ffmpeg)/bin"
-          export PATH="$RUNNER_TEMP/runtime/bin:$ffmpeg_bin:/usr/bin:/bin:/usr/sbin"
           vox record --dry-run --mode quality --json | python -c 'import json,sys; plan=json.load(sys.stdin); assert plan["source"]=="both" and plan["engine"]=="parakeet"'
           vox fetch -l en --mode fast --dry-run --json | python -c 'import json,sys; assert not json.load(sys.stdin)["model"]["cached"]'
           test ! -e "$VOX_HOME"

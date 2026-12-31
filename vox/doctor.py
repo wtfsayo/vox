@@ -6,18 +6,15 @@ import platform
 import shutil
 import subprocess
 import sys
-from pathlib import Path
 
+from . import runtime
 from .cache import home
 from .recording import permissions
 
-_DEPENDENCIES = (
-    "mlx_audio",
-    "mlx_whisper",
-    "mlx.core",
-    "parakeet_mlx",
-    "onnxruntime",
-    "numpy",
+_DEPENDENCIES = ("onnxruntime", "numpy") + (
+    ("mlx_audio", "mlx_whisper", "mlx.core", "parakeet_mlx")
+    if runtime.MLX
+    else ("sherpa_onnx",)
 )
 _SYMBOLS = (
     "tinyasr_load_file",
@@ -79,7 +76,7 @@ def _metal():
 
 
 def _native():
-    path = Path(__file__).with_name("lib") / "libtinyasr.dylib"
+    path = runtime.NATIVE
     if not path.is_file():
         return False
     return (
@@ -122,20 +119,28 @@ def diagnose():
             }
         )
 
-    version = platform.mac_ver()[0]
-    try:
-        mac_ok = platform.system() == "Darwin" and tuple(
-            map(int, version.split("."))
-        ) >= (15,)
-    except ValueError:
-        mac_ok = False
-    add("macOS", mac_ok, version or platform.system(), "Upgrade to macOS 15 or later.")
-    arch_ok = platform.machine().lower() == "arm64"
+    if runtime.LINUX:
+        add("Linux", True, platform.release(), None)
+    else:
+        version = platform.mac_ver()[0]
+        try:
+            mac_ok = platform.system() == "Darwin" and tuple(
+                map(int, version.split("."))
+            ) >= (15,)
+        except ValueError:
+            mac_ok = False
+        add(
+            "macOS",
+            mac_ok,
+            version or platform.system(),
+            "Upgrade to macOS 15 or later.",
+        )
+    arch_ok = platform.machine().lower() in ("arm64", "aarch64", "x86_64")
     add(
         "architecture",
         arch_ok,
         platform.machine(),
-        "Use an Apple Silicon Mac and a native arm64 Python.",
+        "Install a native ARM64 or AMD64 Python.",
     )
     python_ok = sys.version_info >= (3, 12)
     add(
@@ -155,13 +160,14 @@ def diagnose():
             + ("succeeded." if passed else "failed or could not be checked."),
             "Reinstall Vox and its Python dependencies.",
         )
-    metal_ok = _metal()
-    add(
-        "MLX Metal",
-        metal_ok,
-        "MLX Metal execution " + ("succeeded." if metal_ok else "failed."),
-        "Use native Apple Silicon Python and reinstall Vox and MLX.",
-    )
+    if runtime.MLX:
+        metal_ok = _metal()
+        add(
+            "MLX Metal",
+            metal_ok,
+            "MLX Metal execution " + ("succeeded." if metal_ok else "failed."),
+            "Use native Apple Silicon Python and reinstall Vox and MLX.",
+        )
     for executable in ("ffmpeg", "ffprobe"):
         found = shutil.which(executable) is not None
         add(
@@ -180,10 +186,20 @@ def diagnose():
             if native_ok
             else "could not be loaded with required symbols."
         ),
-        "Reinstall Vox from a package containing the Apple Silicon TinyASR library.",
+        "Reinstall Vox from a package built for this operating system and CPU.",
     )
     capture = permissions()
-    if capture is None:
+    if runtime.LINUX:
+        for key, label in (("input", "microphone"), ("system", "system audio")):
+            available = capture is not None and capture[key]
+            add(
+                label,
+                available,
+                f"Default {label} " + ("available." if available else "unavailable."),
+                "Install ffmpeg and pulseaudio-utils. Check the default source and sink with pactl info.",
+                optional=True,
+            )
+    elif capture is None:
         add(
             "recorder",
             False,

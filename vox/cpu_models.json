@@ -1,0 +1,68 @@
+{
+  "parakeet": {
+    "path": "parakeet-tdt-0.6b-v3-int8",
+    "files": [
+      {
+        "name": "encoder.int8.onnx",
+        "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/1b9656b62082e659d631466eedad15e7fa75b2e0/encoder.int8.onnx",
+        "size": 653312901,
+        "sha256": "75746d7d8c3c386eb12e4a853f97bc821c577f2635aba078777ed3466c5dfd2f",
+        "blob": "313d538106b8df75283a6b1af50a877e03797878",
+        "gzip": false
+      },
+      {
+        "name": "decoder.int8.onnx",
+        "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/1b9656b62082e659d631466eedad15e7fa75b2e0/decoder.int8.onnx",
+        "size": 11845274,
+        "sha256": "0222a86147299d4dee90edf95b6d13827edb42ad8b7c9cf0b2582f030937c0b5",
+        "blob": "d551dd304dc5e1b3f6859fdf7eb579e398773e94",
+        "gzip": false
+      },
+      {
+        "name": "joiner.int8.onnx",
+        "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/1b9656b62082e659d631466eedad15e7fa75b2e0/joiner.int8.onnx",
+        "size": 6355277,
+        "sha256": "cbd02f3696e9944970111fb439d9c3fd365a80374565f13f2b9c7007d253fc98",
+        "blob": "4948c5ebfdac83144beb084ebeb523b98411d484",
+        "gzip": false
+      },
+      {
+        "name": "tokens.txt",
+        "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/1b9656b62082e659d631466eedad15e7fa75b2e0/tokens.txt",
+        "size": 93939,
+        "sha256": null,
+        "blob": "fc43e1c723e262df60b70e1919614417162d1fe2",
+        "gzip": false
+      }
+    ]
+  },
+  "whisper": {
+    "path": "whisper-base-int8",
+    "files": [
+      {
+        "name": "base-encoder.int8.onnx",
+        "url": "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base/resolve/bb53ee204431c90d314c1cc08d28d23e5b7927cc/base-encoder.int8.onnx",
+        "size": 29120534,
+        "sha256": "0b8fb1304b6109976038efff5ace81720e00386f3ff6b54ee8c75291ca0a1e11",
+        "blob": "7d264efbc6b0b349b633edfa77d43c16d2969489",
+        "gzip": false
+      },
+      {
+        "name": "base-decoder.int8.onnx",
+        "url": "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base/resolve/bb53ee204431c90d314c1cc08d28d23e5b7927cc/base-decoder.int8.onnx",
+        "size": 130672026,
+        "sha256": "9759d217388a01b3a4c7c15533201067b48ae819c4daafc8624e64b9409dc02d",
+        "blob": "c4a21223e4678b38772babfcee2916832e71eac5",
+        "gzip": false
+      },
+      {
+        "name": "base-tokens.txt",
+        "url": "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base/resolve/bb53ee204431c90d314c1cc08d28d23e5b7927cc/base-tokens.txt",
+        "size": 816730,
+        "sha256": null,
+        "blob": "a4edf0b719c10d28cd83f8c294449f99ff5d5dc0",
+        "gzip": false
+      }
+    ]
+  }
+}

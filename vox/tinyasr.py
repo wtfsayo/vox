@@ -4,10 +4,11 @@ import os
 from pathlib import Path
 
 from .engines import audio_chunks
+from .runtime import NATIVE
 
 
 def transcribe(source: Path, models: Path, language: str, pack: str) -> str:
-    lib = c.CDLL(str(Path(__file__).with_name("lib") / "libtinyasr.dylib"))
+    lib = c.CDLL(str(NATIVE))
     ptr, string, size, uint = c.c_void_p, c.c_char_p, c.c_size_t, c.c_uint32
 
     def bind(name, result, *args):

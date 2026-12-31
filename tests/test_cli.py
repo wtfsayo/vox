@@ -156,7 +156,11 @@ class CliEdgeTests(unittest.TestCase):
             ("Spanish", "tinyasr", "parakeet"),
             ("Japanese", "tinyasr", "tinyasr"),
             ("Swahili", "omni", "omni"),
-            ("Wu Chinese", "qwen", "qwen"),
+            (
+                "Wu Chinese",
+                "qwen" if languages.MLX else "whisper",
+                "qwen" if languages.MLX else "whisper",
+            ),
             ("Tagalog", "whisper", "whisper"),
             ("auto", "whisper", "whisper"),
         ]:
@@ -187,7 +191,12 @@ class CliEdgeTests(unittest.TestCase):
                 self.assertEqual(languages.resolve(code).code, code)
         self.assertEqual(languages.resolve("Cantonese").code, "yue")
         self.assertNotEqual(rows["zh"]["iso3"], rows["yue"]["iso3"])
-        route = languages.resolve("wuu", "qwen")
+        route = languages.resolve("wuu")
+        if not languages.MLX:
+            self.assertEqual(route.token, "zh")
+            for engine in ("whisper-tiny", "qwen"):
+                with self.assertRaises(ValueError):
+                    languages.resolve("en", engine)
         self.assertEqual(route.code, "wuu")
         self.assertIsNotNone(route.note)
 
