@@ -21,6 +21,13 @@ class RecordEdgeTests(unittest.TestCase):
         env = mock.patch.dict(os.environ, {"VOX_HOME": str(self.root / "home")})
         env.start()
         self.addCleanup(env.stop)
+        for name, result in (
+            ("vox.doctor._metal", True),
+            ("vox.selection._pressure", False),
+        ):
+            patch = mock.patch(name, return_value=result)
+            patch.start()
+            self.addCleanup(patch.stop)
 
     def invoke(self, *args):
         stdout, stderr = io.StringIO(), io.StringIO()

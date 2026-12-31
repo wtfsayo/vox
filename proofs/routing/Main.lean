@@ -24,6 +24,25 @@ theorem bothAvailable : choose .fast true true ≠ choose .quality true true := 
 #print axioms preserveDefault
 #print axioms bothAvailable
 
+def eligible (usable cached offline fits : Bool) : Bool :=
+  usable && (cached || (!offline && fits))
+
+theorem offlineIff (u c f : Bool) : eligible u c true f = (u && c) := by
+  cases u <;> cases c <;> cases f <;> decide
+
+theorem rejectsUnavailable (c o f : Bool) : eligible false c o f = false := by rfl
+
+theorem downloadsFit (u o f : Bool) :
+    eligible u false o f = true ↔ u = true ∧ o = false ∧ f = true := by
+  cases u <;> cases o <;> cases f <;> decide
+
+theorem cachedWithoutSpace : eligible true true true false = true := by decide
+
+#print axioms offlineIff
+#print axioms rejectsUnavailable
+#print axioms downloadsFit
+#print axioms cachedWithoutSpace
+
 def main : IO Unit := do
   for m in [Mode.fast, Mode.quality] do
     for t in [false, true] do
@@ -34,3 +53,8 @@ def main : IO Unit := do
           | .parakeet => "parakeet"
           | .original => "original"
         IO.println s!"{mode} {t} {p} {pick}"
+  for u in [false, true] do
+    for c in [false, true] do
+      for o in [false, true] do
+        for f in [false, true] do
+          IO.println s!"eligible {u} {c} {o} {f} {eligible u c o f}"

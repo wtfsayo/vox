@@ -112,7 +112,7 @@ def transcribe(source: Path, route, path: Path) -> str:
             return run(source, path)
         if not runtime.MLX and route.engine in ("parakeet", "whisper"):
             return _transcribe_cpu(source, route, path)
-        if route.engine == "parakeet":
+        if route.engine in ("parakeet", "ultra"):
             from parakeet_mlx import from_pretrained
 
             model = from_pretrained(str(path))
@@ -126,7 +126,7 @@ def transcribe(source: Path, route, path: Path) -> str:
                 language=route.token,
                 verbose=False,
             )["text"].strip()
-        if route.engine not in ("qwen", "whisper-cpu"):
+        if route.engine not in ("qwen", "nano", "whisper-cpu"):
             raise ValueError(f"Unknown engine: {route.engine}")
 
         with tempfile.TemporaryDirectory() as directory:
@@ -154,11 +154,20 @@ def transcribe(source: Path, route, path: Path) -> str:
             )
             if result.returncode:
                 raise RuntimeError(result.stderr.strip() or "ffmpeg failed")
-            if route.engine == "qwen":
+            if route.engine in ("qwen", "nano"):
                 from mlx_audio.stt import load
 
                 model = load(str(path))
-                return model.generate(str(wav), language=route.token).text.strip()
+                if route.engine == "nano":
+                    result = model.generate(
+                        str(wav),
+                        language=route.token,
+                        transcript_mode="clean",
+                        word_timestamps=False,
+                    )
+                else:
+                    result = model.generate(str(wav), language=route.token)
+                return result.text.strip()
             result = subprocess.run(
                 [
                     "whisper-cli",

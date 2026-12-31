@@ -13,15 +13,19 @@ class Route:
     note: str | None = None
 
 
+MLX_ONLY = ("whisper-tiny", "qwen", "nano", "ultra")
 ENGINES = (
     "parakeet",
     "tinyasr",
     "whisper",
     "whisper-cpu",
     "omni",
-) + (("whisper-tiny", "qwen") if MLX else ())
+) + (MLX_ONLY if MLX else ())
 
-MODES = {"fast": "tinyasr", "quality": "parakeet"}
+MODES = {"fast": "tinyasr", "quality": "ultra" if MLX else "parakeet"}
+_NANO = frozenset(
+    ["ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh"]
+)
 # https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v3
 _PARAKEET = frozenset(
     [
@@ -475,10 +479,14 @@ def _route(entry: dict, engine: str) -> Route | None:
     note = None
     token = None
     pack = None
-    if engine == "parakeet":
+    if engine in ("parakeet", "ultra"):
         if code not in _PARAKEET:
             return None
         note = "Parakeet detects the language automatically; it cannot be forced."
+    elif engine == "nano":
+        if code not in _NANO:
+            return None
+        token = code
     elif engine in ("whisper-tiny", "whisper-cpu"):
         if code != "en":
             return None
@@ -544,7 +552,7 @@ def resolve(
         raise ValueError(f"unknown model: {model}")
     if _normal(language) == "auto":
         engine = model or "whisper"
-        if engine not in ("parakeet", "whisper", "qwen", "omni"):
+        if engine not in ("parakeet", "ultra", "whisper", "qwen", "nano", "omni"):
             raise ValueError(f"{engine} does not support automatic language selection")
         note = (
             "Language is detected automatically."
@@ -555,7 +563,8 @@ def resolve(
             note = (
                 "Automatic detection uses Whisper. Set -l to apply a mode preference."
             )
-        return Route("auto", "Automatic", engine, None, note=note)
+        token = "auto" if engine == "nano" else None
+        return Route("auto", "Automatic", engine, token, note=note)
     code = _aliases.get(_normal(language))
     if code is None:
         raise ValueError(f"unknown language: {language}")
@@ -579,7 +588,7 @@ def resolve(
 def _default_route(entry: dict) -> Route:
     code = entry["code"]
     if code == "en":
-        return _route(entry, "parakeet")
+        return _route(entry, "nano" if MLX else "parakeet")
     if code in _PREFER_OMNI:
         return _route(entry, "omni")
     for engine in ("tinyasr", "whisper", "qwen", "omni"):

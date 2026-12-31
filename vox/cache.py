@@ -12,6 +12,7 @@ import zlib
 from pathlib import Path
 from types import SimpleNamespace
 
+from .languages import MLX_ONLY
 from .runtime import MLX
 
 
@@ -29,7 +30,8 @@ if not MLX:
             Path(__file__).with_name("cpu_models.json").read_text(encoding="utf-8")
         )
     )
-    del models["qwen"], models["whisper-tiny"]
+    for engine in MLX_ONLY:
+        del models[engine]
 
 
 def home():

@@ -19,6 +19,13 @@ class CliEdgeTests(unittest.TestCase):
         env = mock.patch.dict(os.environ, {"VOX_HOME": str(self.root / "home")})
         env.start()
         self.addCleanup(env.stop)
+        for name, result in (
+            ("vox.doctor._metal", True),
+            ("vox.selection._pressure", False),
+        ):
+            patch = mock.patch(name, return_value=result)
+            patch.start()
+            self.addCleanup(patch.stop)
 
     def invoke(self, *args):
         stdout, stderr = io.StringIO(), io.StringIO()
@@ -122,6 +129,87 @@ class CliEdgeTests(unittest.TestCase):
                 self.assertEqual(out, "")
                 self.assertEqual(json.loads(err)["reason"], "invalid_input")
 
+    def test_mlx_only_models_match_platform_in_help_and_cache(self):
+        code, help_text, err = self.invoke("help", "fetch")
+        self.assertEqual(code, 0, err)
+        code, out, err = self.invoke("models", "--json")
+        self.assertEqual(code, 0, err)
+        models = {row["model"] for row in json.loads(out)["models"]}
+        for engine in ("whisper-tiny", "qwen", "nano", "ultra"):
+            with self.subTest(engine=engine):
+                self.assertEqual(engine in models, languages.MLX)
+                self.assertEqual(engine in help_text, languages.MLX)
+                if not languages.MLX:
+                    for language in ("en", "auto"):
+                        with self.assertRaisesRegex(ValueError, "unknown model"):
+                            languages.resolve(language, engine)
+
+    @unittest.skipUnless(languages.MLX, "Apple Silicon only")
+    def test_nano_and_ultra_strict_languages(self):
+        nano = {
+            "ar",
+            "de",
+            "el",
+            "en",
+            "es",
+            "fr",
+            "it",
+            "ja",
+            "ko",
+            "nl",
+            "pl",
+            "pt",
+            "vi",
+            "zh",
+        }
+        ultra = {
+            "bg",
+            "cs",
+            "da",
+            "de",
+            "el",
+            "en",
+            "es",
+            "et",
+            "fi",
+            "fr",
+            "hr",
+            "hu",
+            "it",
+            "lt",
+            "lv",
+            "mt",
+            "nl",
+            "pl",
+            "pt",
+            "ro",
+            "ru",
+            "sk",
+            "sl",
+            "sv",
+            "uk",
+        }
+        for engine, supported in (("nano", nano), ("ultra", ultra)):
+            for row in languages.languages():
+                language = row["code"]
+                with self.subTest(engine=engine, language=language):
+                    if language not in supported:
+                        with self.assertRaisesRegex(ValueError, "does not support"):
+                            languages.resolve(language, engine)
+                        continue
+                    route = languages.resolve(language, engine)
+                    self.assertEqual(route.engine, engine)
+                    self.assertEqual(
+                        route.token, language if engine == "nano" else None
+                    )
+            code, out, err = self.invoke(
+                "fetch", "-l", "auto", "-m", engine, "--dry-run", "--json"
+            )
+            self.assertEqual(code, 0, err)
+            self.assertEqual(json.loads(out)["model"]["model"], engine)
+        self.assertEqual(languages.resolve("auto", "nano").token, "auto")
+        self.assertIsNone(languages.resolve("auto", "ultra").token)
+
     def test_ranked_modes_plan_every_language_without_downloads(self):
         for mode in ("fast", "quality"):
             code, out, err = self.invoke(
@@ -152,8 +240,8 @@ class CliEdgeTests(unittest.TestCase):
 
     def test_mode_preferences_and_fallbacks(self):
         for language, fast, quality in [
-            ("English", "tinyasr", "parakeet"),
-            ("Spanish", "tinyasr", "parakeet"),
+            ("English", "tinyasr", languages.MODES["quality"]),
+            ("Spanish", "tinyasr", languages.MODES["quality"]),
             ("Japanese", "tinyasr", "tinyasr"),
             ("Swahili", "omni", "omni"),
             (
@@ -180,7 +268,7 @@ class CliEdgeTests(unittest.TestCase):
         self.assertEqual((code, out), (1, ""))
         self.assertEqual(
             json.loads(err)["next"][0]["argv"],
-            ["vox", "fetch", "-l", "fr", "-m", "parakeet"],
+            ["vox", "fetch", "-l", "fr", "-m", languages.MODES["quality"]],
         )
 
     def test_ranked_dialects_remain_distinct(self):
@@ -194,9 +282,6 @@ class CliEdgeTests(unittest.TestCase):
         route = languages.resolve("wuu")
         if not languages.MLX:
             self.assertEqual(route.token, "zh")
-            for engine in ("whisper-tiny", "qwen"):
-                with self.assertRaises(ValueError):
-                    languages.resolve("en", engine)
         self.assertEqual(route.code, "wuu")
         self.assertIsNotNone(route.note)
 

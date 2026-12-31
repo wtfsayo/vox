@@ -71,7 +71,7 @@ jobs:
           cd "$RUNNER_TEMP"
           python -m unittest discover -s "$GITHUB_WORKSPACE/tests" -v
           export VOX_HOME="$RUNNER_TEMP/empty-cache"
-          vox record --dry-run --mode quality --json | python -c 'import json,sys; plan=json.load(sys.stdin); assert plan["source"]=="both" and plan["engine"]=="parakeet"'
+          vox record --dry-run --mode quality --json | python -c 'import json,sys; from vox.runtime import MLX; plan=json.load(sys.stdin); assert plan["source"]=="both" and plan["selection"]["preferred"]==("ultra" if MLX else "parakeet") and plan["selection"]["replay"]==["-l","en","-m",plan["engine"]]'
           vox fetch -l en --mode fast --dry-run --json | python -c 'import json,sys; assert not json.load(sys.stdin)["model"]["cached"]'
           test ! -e "$VOX_HOME"
           vox fetch -l en --mode fast

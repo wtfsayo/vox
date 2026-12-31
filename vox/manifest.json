@@ -1,5 +1,135 @@
 {
   "models": {
+    "nano": {
+      "path": "cohere-transcribe-2.0-nano-bf16",
+      "files": [
+        {
+          "name": "alignment_tokenizer/tokenizer.json",
+          "url": "https://huggingface.co/mlx-community/cohere-transcribe-2.0-nano-bf16/resolve/c1deba980735741aa1bbfc82dd915a97aeb04154/alignment_tokenizer/tokenizer.json",
+          "size": 1639617,
+          "sha256": null,
+          "blob": "6945f556ff731cf5188098aaefa083aac70f6ad3",
+          "gzip": false
+        },
+        {
+          "name": "alignment_tokenizer/tokenizer_config.json",
+          "url": "https://huggingface.co/mlx-community/cohere-transcribe-2.0-nano-bf16/resolve/c1deba980735741aa1bbfc82dd915a97aeb04154/alignment_tokenizer/tokenizer_config.json",
+          "size": 269,
+          "sha256": null,
+          "blob": "01ee1ee7e4ef6e812a7b5cc8e14b72a440db3a8e",
+          "gzip": false
+        },
+        {
+          "name": "chat_template.jinja",
+          "url": "https://huggingface.co/mlx-community/cohere-transcribe-2.0-nano-bf16/resolve/c1deba980735741aa1bbfc82dd915a97aeb04154/chat_template.jinja",
+          "size": 1921,
+          "sha256": null,
+          "blob": "b0fb6e41154d035db76b0950b88a1be13495c64a",
+          "gzip": false
+        },
+        {
+          "name": "config.json",
+          "url": "https://huggingface.co/mlx-community/cohere-transcribe-2.0-nano-bf16/resolve/c1deba980735741aa1bbfc82dd915a97aeb04154/config.json",
+          "size": 2217,
+          "sha256": null,
+          "blob": "d014b58f4c9fec2c13971308dabde191ec28eacf",
+          "gzip": false
+        },
+        {
+          "name": "generation_config.json",
+          "url": "https://huggingface.co/mlx-community/cohere-transcribe-2.0-nano-bf16/resolve/c1deba980735741aa1bbfc82dd915a97aeb04154/generation_config.json",
+          "size": 250,
+          "sha256": null,
+          "blob": "42c2b9b1b90418714b53765425d19b6ebef69ede",
+          "gzip": false
+        },
+        {
+          "name": "model.safetensors",
+          "url": "https://huggingface.co/mlx-community/cohere-transcribe-2.0-nano-bf16/resolve/c1deba980735741aa1bbfc82dd915a97aeb04154/model.safetensors",
+          "size": 938978199,
+          "sha256": "bc24faf2d56b6b2f0c2d566d1380905b2974d52a7e0d48f9955bc3fa44af5aaa",
+          "blob": "bfd9c87262f3e4f901b3688ae973d411e6581840",
+          "gzip": false
+        },
+        {
+          "name": "model.safetensors.index.json",
+          "url": "https://huggingface.co/mlx-community/cohere-transcribe-2.0-nano-bf16/resolve/c1deba980735741aa1bbfc82dd915a97aeb04154/model.safetensors.index.json",
+          "size": 73638,
+          "sha256": null,
+          "blob": "cdb156103e90ba33c83189008f3ccb95bb3a1cff",
+          "gzip": false
+        },
+        {
+          "name": "processor_config.json",
+          "url": "https://huggingface.co/mlx-community/cohere-transcribe-2.0-nano-bf16/resolve/c1deba980735741aa1bbfc82dd915a97aeb04154/processor_config.json",
+          "size": 1187,
+          "sha256": null,
+          "blob": "4a1748576c0244f653a3ca291a5f387b19f66460",
+          "gzip": false
+        },
+        {
+          "name": "special_tokens_map.json",
+          "url": "https://huggingface.co/mlx-community/cohere-transcribe-2.0-nano-bf16/resolve/c1deba980735741aa1bbfc82dd915a97aeb04154/special_tokens_map.json",
+          "size": 4086,
+          "sha256": null,
+          "blob": "33344ee8224d3570e8cb99f7325e278a89139929",
+          "gzip": false
+        },
+        {
+          "name": "tokenizer.json",
+          "url": "https://huggingface.co/mlx-community/cohere-transcribe-2.0-nano-bf16/resolve/c1deba980735741aa1bbfc82dd915a97aeb04154/tokenizer.json",
+          "size": 1816684,
+          "sha256": null,
+          "blob": "16371a71ddd4380f565fff11ee3faed9a746fc43",
+          "gzip": false
+        },
+        {
+          "name": "tokenizer_config.json",
+          "url": "https://huggingface.co/mlx-community/cohere-transcribe-2.0-nano-bf16/resolve/c1deba980735741aa1bbfc82dd915a97aeb04154/tokenizer_config.json",
+          "size": 4238,
+          "sha256": null,
+          "blob": "fe9d73ee297dc8a7f1e8eb8b41d5c123ddfcc838",
+          "gzip": false
+        }
+      ]
+    },
+    "ultra": {
+      "path": "parakeet-ultra-mlx",
+      "files": [
+        {
+          "name": "config.json",
+          "url": "https://huggingface.co/ramakairi/parakeet-ultra-mlx/resolve/1cdea4c056d9a50eea95b8834f1dcd843f0cf8f3/config.json",
+          "size": 244093,
+          "sha256": null,
+          "blob": "4f469c2e92c981861f7ce6bcd940e608401d931e",
+          "gzip": false
+        },
+        {
+          "name": "model.safetensors",
+          "url": "https://huggingface.co/ramakairi/parakeet-ultra-mlx/resolve/1cdea4c056d9a50eea95b8834f1dcd843f0cf8f3/model.safetensors",
+          "size": 2508288816,
+          "sha256": "6a3d5ef63b33d1815523ae8f31dbf2571f585e854e4bb5b0a624c73f150c2e0b",
+          "blob": "84545f5b1870fc23210768eb99d5029df540aa11",
+          "gzip": false
+        },
+        {
+          "name": "tokenizer.model",
+          "url": "https://huggingface.co/ramakairi/parakeet-ultra-mlx/resolve/1cdea4c056d9a50eea95b8834f1dcd843f0cf8f3/tokenizer.model",
+          "size": 360916,
+          "sha256": "eacec2b0a77f336d4a2ca4a25a7047575d3c2b74de47e997f4c205126ed3135e",
+          "blob": "60c11e1e1ac25a6514cb2d27cf8c1a7590ed2833",
+          "gzip": false
+        },
+        {
+          "name": "vocab.txt",
+          "url": "https://huggingface.co/ramakairi/parakeet-ultra-mlx/resolve/1cdea4c056d9a50eea95b8834f1dcd843f0cf8f3/vocab.txt",
+          "size": 46772,
+          "sha256": null,
+          "blob": "d2fc51742d86127c241018b728e72b3a336225a1",
+          "gzip": false
+        }
+      ]
+    },
     "parakeet": {
       "path": "parakeet-tdt-0.6b-v3",
       "files": [

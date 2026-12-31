@@ -14,7 +14,7 @@ from contextlib import ExitStack
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import __version__, cache, languages, recording
+from . import __version__, cache, languages, recording, selection
 from .output import emit, quiet_libraries, write_transcript
 
 
@@ -214,6 +214,7 @@ SCHEMAS = {
         "language": "string",
         "engine": "string",
         "model": "object",
+        "selection": "object",
         "note": "string|null",
         "output": "string|null",
         "transcript": "string|null",
@@ -223,6 +224,7 @@ SCHEMAS = {
         "language": "string",
         "engine": "string",
         "model": "object",
+        "selection": "object",
         "note": "string|null",
     },
     "languages": {"languages": "array"},
@@ -346,7 +348,9 @@ def show_help(command, as_json, all_commands=False):
         print(
             "\n  If the preferred engine lacks a language, Vox uses its usual route.\n"
             "  Compare routes with vox languages --ranked --mode quality --json.\n"
-            "  Use -l auto for Whisper detection instead of a language preference."
+            "  Use -l auto for Whisper detection instead of a language preference.\n"
+            "  --dry-run --json explains runtime and cache choices in selection.\n"
+            "  Use -l CODE -m ENGINE to pin a plan. A pin never switches engines."
         )
     if command in (None, "transcribe", "record", "fetch", "models"):
         print(
@@ -573,9 +577,13 @@ def run(args):
                         shutil.copyfileobj(sys.stdin.buffer, stream)
                 validate_media(source)
             with quiet_libraries():
-                plan = cache.plan(route)
+                route, plan, decision = selection.select(
+                    route, pinned=args.model is not None, offline=args.offline
+                )
+            args.route = route
             value = {
                 "outcome": "planned",
+                "selection": decision,
                 "language": route.code,
                 "engine": route.engine,
                 "model": plan,
@@ -601,7 +609,6 @@ def run(args):
                     source, warning = recording.record(inputs, duration, interactive)
                     value["recording"] = str(source)
                     args.recording = source
-                    args.recorded_route = route
                     if warning:
                         value["note"] = " ".join(filter(None, (value["note"], warning)))
                     if not args.json:
@@ -612,6 +619,8 @@ def run(args):
             if not args.json:
                 target = route.engine + (f" / {route.pack}" if route.pack else "")
                 print(f"Engine: {target}", file=sys.stderr)
+                for engine, why in decision["skipped"].items():
+                    print(f"Skipped {engine}: {why}.", file=sys.stderr)
                 if value["note"]:
                     print(value["note"], file=sys.stderr)
                 if not args.dry_run and not plan["cached"] and not args.offline:
@@ -725,7 +734,7 @@ def main(argv=None):
         recovery = next_step(exc.recovery or ["vox", "--help"])
     except cache.MissingModelError as exc:
         message, code, kind = str(exc), 1, "missing_model"
-        route = languages.resolve(args.language or "en", args.model, mode=args.mode)
+        route = args.route
         recovery = next_step(["vox", "fetch", "-l", route.code, "-m", route.engine])
     except (RuntimeError, OSError, ValueError) as exc:
         message, code, kind = str(exc), 1, "operation_failed"
@@ -735,7 +744,7 @@ def main(argv=None):
     message = re.sub(r"[A-Za-z][A-Za-z0-9+.-]*://\S+", "<URL>", message)
     saved_audio = getattr(args, "recording", None)
     if saved_audio:
-        route = args.recorded_route
+        route = args.route
         retry = [
             "vox",
             "transcribe",

@@ -19,7 +19,7 @@ On **Linux AMD64 or ARM64** (glibc 2.34 or newer), download the `linux-amd64` or
 
 ```sh
 sudo apt install python3.12-venv ffmpeg pulseaudio-utils
-archive="vox-0.4.0-linux-$(dpkg --print-architecture).tar.gz"
+archive="vox-0.5.0-linux-$(dpkg --print-architecture).tar.gz"
 grep "  $archive\$" SHA256SUMS | sha256sum -c -
 tar -xzf "$archive"
 cd "${archive%.tar.gz}"
@@ -68,14 +68,17 @@ vox languages                     # full catalog
 Use `-l` with a language name, short code or ISO 639-3 code. The default is English. `-l auto` uses Whisper for detection regardless of mode. With no mode, Vox uses the usual route for the language.
 
 - `--mode fast` prefers a small TinyASR pack. For English, that's about 36 MB.
-- `--mode quality` prefers [Parakeet v3](https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v3) for its 25 languages. It detects speech automatically and can't force the requested language. The mode doesn't guarantee a more accurate transcript.
+- `--mode quality` prefers [Parakeet Ultra](https://huggingface.co/ramakairi/parakeet-ultra-mlx) on Apple Silicon and Parakeet v3 on CPU for 25 languages. Both detect speech automatically and can't force the requested language. The mode doesn't guarantee a more accurate transcript.
 - When the preferred model doesn't cover a language, Vox keeps its usual route. For example, Japanese uses TinyASR and Swahili uses Omnilingual in either mode. Check `engine` and `note` in JSON. To require a particular engine, use `-m` instead of `--mode`.
 
 First-use downloads depend on the platform. Linux and Intel Macs run quantized Parakeet and Whisper models through sherpa-onnx. Apple Silicon uses MLX. The two backends cache separate weights.
 
 | Language or override | Apple Silicon | Linux and Intel Macs |
 | --- | --- | --- |
-| English | Parakeet v3, 2.51 GB | Parakeet v3 int8, 672 MB |
+| English | [Cohere Transcribe 2 Nano](https://huggingface.co/mlx-community/cohere-transcribe-2.0-nano-bf16), 943 MB | Parakeet v3 int8, 672 MB |
+| `-m nano` | 14 languages or auto | Unavailable |
+| `-m ultra` | Parakeet Ultra, 2.51 GB | Unavailable |
+| `-m parakeet` | Parakeet v3, 2.51 GB | Parakeet v3 int8, 672 MB |
 | English with `--mode fast` | TinyASR, 36 MB | TinyASR, 36 MB |
 | `-l auto` | Whisper large-v3 Turbo, 1.61 GB | Whisper base, 161 MB |
 | `-m omni` | Omnilingual ASR, 328 MB | Omnilingual ASR, 328 MB |
@@ -85,7 +88,11 @@ First-use downloads depend on the platform. Linux and Intel Macs run quantized P
 
 Only `-m whisper-cpu` needs a separate `whisper-cli` executable from whisper.cpp. Some regional varieties use broader language labels. For example, CPU routes for Wu Chinese use Whisper's Chinese label instead of Qwen's.
 
-The ranking follows Ethnologue's 2026 list and counts first- and second-language speakers. On Apple Silicon, a speech sample produced text for each of the 70 default routes. Only 48 had reference transcripts for scoring. Hakka recognition was poor on the sample. Check names, numbers and language switches against the audio.
+`vox languages` shows platform preferences. `vox fetch -l en --dry-run --json` checks the current machine. Vox checks the runtime, tests Metal for MLX, and compares missing downloads with free cache space. Under macOS memory pressure or below 1 GiB of available Linux memory (including visible cgroup v2 limits), only TinyASR is considered. These checks can't guarantee that a model or a long recording will fit. If no compatible model remains, Vox fails before capture. Automatic detection never falls back to a single-language pack.
+
+`selection.skipped` explains why a preference was unavailable. Reuse `selection.replay` as arguments to `vox fetch`, `vox record` or `vox transcribe` to pin that language and model across commands. Add `--offline` to forbid downloads. A pin fails rather than silently changing models. Without a pin, offline mode can choose another compatible cached route. Vox doesn't change engines during a job.
+
+The ranking follows Ethnologue's 2026 list and counts first- and second-language speakers. An earlier Apple Silicon evaluation covered one speech sample per ranked language, with reference transcripts for 48. It did not test every model choice. Hakka recognition was poor on the sample. Check names, numbers and language switches against the audio.
 
 ## Prepare for offline use
 
