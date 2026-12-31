@@ -1,0 +1,6 @@
+name = "desktop"
+defaultTargets = ["desktopPolicy"]
+
+[[lean_exe]]
+name = "desktopPolicy"
+root = "Main"

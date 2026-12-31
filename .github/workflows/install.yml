@@ -78,3 +78,13 @@ jobs:
           test ! -e "$VOX_HOME/lib"
           python "$GITHUB_WORKSPACE/benchmarks/bench.py" -m tinyasr -n 1
           python -c 'import sqlite3; assert sqlite3.connect("benchmarks.sqlite3").execute("select mean_cer from summaries").fetchone()[0] < 0.5'
+      - name: Test the Mac app against the installed CLI
+        if: runner.os == 'macOS'
+        working-directory: macos
+        run: |
+          export VOX_HOME="$RUNNER_TEMP/empty-cache"
+          export VOX_TEST_AUDIO="$RUNNER_TEMP/Voice note.aiff"
+          say -v Samantha -o "$VOX_TEST_AUDIO" 'The quick brown fox jumps over the lazy dog.'
+          swift test -j 2
+          bash build.sh
+          codesign --verify --strict --deep .build/Vox.app
